@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "jobportaldrive",
+  "private_key_id": "ee124c3f34773d6e427873965fd73793f5b08b40",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvwIBADANBgkqhkiG9w0BAQEFAASCBKkwggSlAgEAAoIBAQD2PCRjnuBMyzLj\ngikOD1DEz6JAGFcEkEk6hTqQe/h9YxM/rp7DW49Cx+X89Peoexqhx+NzlJy9Y1Vq\niEtHc4/7WBPsHYsMQNmQ2ywIwfJeV7CXShzctr/UJ8LTm0k8SQ9fdp6ME74pTJDi\nOQSuE3Lbhw2NZcXeYlv4Yc9Ea8SfgV5PCJmpaAH/CT/7DT0ytLbfeMGQSLOua3P9\nf/UaMEKPYJatt6iTGqI9smNQGHJEQ3fJ1ck6lPZ2YdMVNt1+MiShD8CCU3rC0kRo\ntG1wx5llLV9AnwoEJ9FZTicDkYgVq0G3IgbKZpKlEhUxZrVy3zBQHsJVtpECd97G\nZufMkTRzAgMBAAECggEAJ+BVhEyWcS6hxHZab7cgkr7ivRPermkvcsALW/ANA0FS\n511AGM3FxZWEiWf33jERfwxVVBfHymPr0Uor5sZa6uQOAI7y6xPAKCqrrD9nIMrS\nrlgyPwwuxLeBCwPQOGhx346LiTkpR/GTr7nMKDoTamR/WAbDTzWz7zrny2IogCwB\n58Qs2C8g2POJT1WyB41bBJMch2h7VAeGtc8bUT9A06N3XrqV7Y1b2xBeXfysQ4yC\n5xzfa7q3vX8r1LTpTtU8AUsPQyNbWKehorc+fkVc2eGTjuMqYwZhdz32vx5vfV0r\nVoIjrjSV4j67aszi2uWU5ngfZAWC7aNGQHKoKzAKAQKBgQD8O0XyCojG5R8A5V57\nB/VFE5vnBKkOruO8ee5qk1Ny/aoG4mVkOXJpcm9VetyVAukGL6NKsYaZeSbg09dV\n+xeKMW2brntPZujYsidM4QorX3NEt/kvtoe8u3V1X8dgU5fJVyKj5SfRM4y7Cks0\nDb9UBXqhHAUQOcew8Wmls0g5WwKBgQD56e7s6yA8MVnarHn7WdiYuop+04r+4BKF\naEjUneRZynhKRiDiYpU2iFRzX0JOdLpBh+9xNM661EidYs1wRBqZYMwyYOcg6A+j\nCZG6q/LORAc5AtNMIb1NiMNCTh3vg4Hku4YWWC5yrXxnTT4qwlDg46tzIq04BkmO\ne14MHuBEyQKBgQD3wWklJL/RToGzqZmyk9CR937t3yAIMjW0jrhnqysPCqeWd49M\ncTk25pcBidtd6yvlTanB1rr1yZEsyij8ZdVrgr29bBfnmJgjMmt0EqCglfNtjqCQ\nA2U1N5Vao6f9sF6qAJMgFhmUXmRf3O6dxNsotvELi7BVjcvevGMfxgitfQKBgQC4\nscxjx3jxQz+2vlUAD2xloycLh+dnac4GTgXVLENAoMO5kI5pAJZp0OMoyLPGK7oj\nCAVLUs2dgZmQxx4w5AQMal8+tCLcTOSRh1bt8HnnOptj5NSnpR+0F2jGrdit1DDB\nDF2SUeUx10jjR1C0ZRtEuL1Sv8Poba0a4c2lg4QXEQKBgQDCvnaRwiwmIX78CDXF\nsUgh/Egylt4fvWBDgDPePiSsBVJpabJAR5mvRcVI/nGw2U+ssENWkmINuJqPX160\nUYtxKPLWVsN6WY2g3nJvgeQRMEvIj/M1FCpmmUu2pU3ueVN0hzyhXRQlgiuF7ANu\nJkiAnsBqF9bU6S8PWnk3JfPFkg==\n-----END PRIVATE KEY-----\n",
+  "client_email": "googledriveuploads@jobportaldrive.iam.gserviceaccount.com",
+  "client_id": "118096076671052251276",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/googledriveuploads%40jobportaldrive.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}
