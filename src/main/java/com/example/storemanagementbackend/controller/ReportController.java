@@ -1,33 +1,34 @@
 package com.example.storemanagementbackend.controller;
 
-import com.example.storemanagementbackend.model.Report;
-import com.example.storemanagementbackend.service.ReportService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
-
-import java.io.IOException;
-import java.net.URI;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.Map; // Add this import
-import java.util.stream.Collectors;
-
-// Cloudinary and other necessary imports
 import com.cloudinary.Cloudinary;
 import com.example.storemanagementbackend.dto.ReportWithEmployeeDTO;
 import com.example.storemanagementbackend.model.Employee;
+import com.example.storemanagementbackend.model.Report;
 import com.example.storemanagementbackend.repository.EmployeeRepository;
+import com.example.storemanagementbackend.service.ReportService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URL;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/api/reports") // Base URL for all report-related endpoints
-@CrossOrigin(origins = "https://idmstiranga.online") // Allow requests from your Next.js frontend
+@RequestMapping("/api/reports")
+@CrossOrigin(origins = { "https://idmstiranga.online", "http://localhost:3000" })
 public class ReportController {
 
     @Autowired
@@ -37,9 +38,11 @@ public class ReportController {
     private EmployeeRepository employeeRepository;
 
     @Autowired
-    private Cloudinary cloudinary; // 1️⃣ Inject the Cloudinary bean
+    private Cloudinary cloudinary;
 
-    // GET all reports or filter by type/subtype
+    private static final List<String> ALLOWED_FILE_TYPES = Arrays.asList(
+            "pdf", "doc", "docx", "xls", "xlsx");
+
     @GetMapping
     public ResponseEntity<List<ReportWithEmployeeDTO>> getAllReports(
             @RequestParam(required = false) String type,
@@ -64,7 +67,6 @@ public class ReportController {
             dto.setContent(report.getContent());
             dto.setDate(report.getDate());
             dto.setSubmittedBy(report.getSubmittedBy());
-            // Map customer report fields
             dto.setCustomerName(report.getCustomerName());
             dto.setDesignation(report.getDesignation());
             dto.setLandlineOrMobile(report.getLandlineOrMobile());
@@ -72,10 +74,7 @@ public class ReportController {
             dto.setRemarks(report.getRemarks());
             dto.setProductOrRequirements(report.getProductOrRequirements());
             dto.setCompany(report.getCompany());
-            // Always set the division from the report (for customer reports, this is the
-            // dropdown value)
             dto.setDivision(report.getDivision());
-            // Map new OEM/order/competitor fields
             dto.setSlNo(report.getSlNo());
             dto.setItemDescription(report.getItemDescription());
             dto.setCompetitor(report.getCompetitor());
@@ -93,17 +92,15 @@ public class ReportController {
             dto.setNre(report.getNre());
             dto.setQuoteDate(report.getQuoteDate());
             dto.setQuantity(report.getQuantity());
-            // Map new standard OEM fields
             dto.setQuotationNumber(report.getQuotationNumber());
             dto.setProductDescription(report.getProductDescription());
             dto.setXmwValue(report.getXmwValue());
-            // Map employee details if type is employee or customer
+            dto.setAttachments(report.getAttachments());
             if (report.getSubmittedBy() != null) {
                 Employee emp = employeeRepository.findByEmployeeId(report.getSubmittedBy()).orElse(null);
                 if (emp != null) {
                     dto.setEmployeeName(emp.getEmployeeName());
                     dto.setEmployeeId(emp.getEmployeeId());
-                    // Only set division from employee for employee reports
                     if ("employee".equalsIgnoreCase(report.getType())) {
                         dto.setDivision(emp.getDepartment());
                     }
@@ -116,7 +113,6 @@ public class ReportController {
         return ResponseEntity.ok(result);
     }
 
-    // GET a report by ID
     @GetMapping("/{id}")
     public ResponseEntity<Report> getReportById(@PathVariable Long id) {
         Optional<Report> report = reportService.getReportById(id);
@@ -124,7 +120,6 @@ public class ReportController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    // GET reports by employee ID
     @GetMapping("/employee/{employeeId}")
     public ResponseEntity<List<ReportWithEmployeeDTO>> getReportsByEmployeeId(@PathVariable String employeeId) {
         List<Report> reports = reportService.getReportsByEmployeeId(employeeId);
@@ -137,7 +132,6 @@ public class ReportController {
             dto.setContent(report.getContent());
             dto.setDate(report.getDate());
             dto.setSubmittedBy(report.getSubmittedBy());
-            // Map customer report fields
             dto.setCustomerName(report.getCustomerName());
             dto.setDesignation(report.getDesignation());
             dto.setLandlineOrMobile(report.getLandlineOrMobile());
@@ -145,10 +139,7 @@ public class ReportController {
             dto.setRemarks(report.getRemarks());
             dto.setProductOrRequirements(report.getProductOrRequirements());
             dto.setCompany(report.getCompany());
-            // Always set the division from the report (for customer reports, this is the
-            // dropdown value)
             dto.setDivision(report.getDivision());
-            // Map new OEM/order/competitor fields
             dto.setSlNo(report.getSlNo());
             dto.setItemDescription(report.getItemDescription());
             dto.setCompetitor(report.getCompetitor());
@@ -166,17 +157,15 @@ public class ReportController {
             dto.setNre(report.getNre());
             dto.setQuoteDate(report.getQuoteDate());
             dto.setQuantity(report.getQuantity());
-            // Map new standard OEM fields
             dto.setQuotationNumber(report.getQuotationNumber());
             dto.setProductDescription(report.getProductDescription());
             dto.setXmwValue(report.getXmwValue());
-            // Map employee details if type is employee or customer
+            dto.setAttachments(report.getAttachments());
             if (report.getSubmittedBy() != null) {
                 Employee emp = employeeRepository.findByEmployeeId(report.getSubmittedBy()).orElse(null);
                 if (emp != null) {
                     dto.setEmployeeName(emp.getEmployeeName());
                     dto.setEmployeeId(emp.getEmployeeId());
-                    // Only set division from employee for employee reports
                     if ("employee".equalsIgnoreCase(report.getType())) {
                         dto.setDivision(emp.getDepartment());
                     }
@@ -189,7 +178,6 @@ public class ReportController {
         return ResponseEntity.ok(result);
     }
 
-    // GET all unique divisions for customer reports
     @GetMapping("/customer-divisions")
     public ResponseEntity<List<String>> getCustomerDivisions() {
         List<String> divisions = reportService.getReportsByType("customer").stream()
@@ -200,7 +188,6 @@ public class ReportController {
         return ResponseEntity.ok(divisions);
     }
 
-    // GET all unique companies for customer reports
     @GetMapping("/customer-companies")
     public ResponseEntity<List<String>> getCustomerCompanies() {
         List<String> companies = reportService.getReportsByType("customer").stream()
@@ -211,7 +198,6 @@ public class ReportController {
         return ResponseEntity.ok(companies);
     }
 
-    // CREATE a new report (JSON endpoint)
     @PostMapping
     public ResponseEntity<Report> createReport(@RequestBody Report report) {
         if (report.getDate() == null) {
@@ -220,18 +206,24 @@ public class ReportController {
         if (report.getStatus() == null || report.getStatus().isEmpty()) {
             report.setStatus("submitted");
         }
+
+        // This is where you would need to get the original file name.
+        // The most robust way is for the front end to send it along with the report
+        // data.
+        // For now, let's assume the front end sends it as part of the Report object.
+
         Report createdReport = reportService.createReport(report);
         return new ResponseEntity<>(createdReport, HttpStatus.CREATED);
     }
 
-    // CREATE a new report with file upload
     @PostMapping(value = "/with-files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Report> createReportWithFiles(
             @RequestParam("type") String type,
             @RequestParam("title") String title,
             @RequestParam("content") String content,
             @RequestParam("submittedBy") String submittedBy,
-            @RequestParam(value = "attachments", required = false) List<String> attachments) {
+            @RequestParam(value = "attachments", required = false) List<String> attachments,
+            @RequestParam(value = "originalFileName", required = false) String originalFileName) {
 
         Report report = new Report();
         report.setType(type);
@@ -241,12 +233,12 @@ public class ReportController {
         report.setDate(LocalDate.now());
         report.setStatus("submitted");
         report.setAttachments(attachments);
+        report.setOriginalFileName(originalFileName); // Set the original filename here
 
         Report createdReport = reportService.createReport(report);
         return new ResponseEntity<>(createdReport, HttpStatus.CREATED);
     }
 
-    // UPDATE an existing report
     @PutMapping("/{id}")
     public ResponseEntity<Report> updateReport(@PathVariable Long id, @RequestBody Report reportDetails) {
         try {
@@ -257,68 +249,230 @@ public class ReportController {
         }
     }
 
-    // DELETE a report
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteReport(@PathVariable Long id) {
         try {
             reportService.deleteReport(id);
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
-            // Handle case where report might not exist for deletion
             return ResponseEntity.notFound().build();
         }
     }
 
-    // VIEW uploaded document - 2️⃣ Updated to redirect
     @GetMapping("/{id}/view")
-    public ResponseEntity<Void> viewReport(@PathVariable Long id) {
-        Optional<Report> reportOpt = reportService.getReportById(id);
-        if (reportOpt.isPresent() && reportOpt.get().getAttachments() != null
-                && !reportOpt.get().getAttachments().isEmpty()) {
-            String cloudinaryUrl = reportOpt.get().getAttachments().get(0);
-            HttpHeaders headers = new HttpHeaders();
-            headers.setLocation(URI.create(cloudinaryUrl));
-            return new ResponseEntity<>(headers, HttpStatus.SEE_OTHER);
+    public ResponseEntity<Resource> viewReport(@PathVariable Long id) {
+        try {
+            System.out.println("=== VIEW REPORT DEBUG ===");
+            System.out.println("Requested report ID: " + id);
+
+            Optional<Report> reportOpt = reportService.getReportById(id);
+            System.out.println("Report found: " + reportOpt.isPresent());
+
+            if (reportOpt.isPresent()) {
+                Report report = reportOpt.get();
+                System.out.println("Report attachments: " + report.getAttachments());
+                System.out.println("Attachments null: " + (report.getAttachments() == null));
+                System.out.println(
+                        "Attachments empty: " + (report.getAttachments() != null && report.getAttachments().isEmpty()));
+
+                if (report.getAttachments() != null && !report.getAttachments().isEmpty()) {
+                    String cloudinaryUrl = report.getAttachments().get(0);
+                    System.out.println("Cloudinary URL: " + cloudinaryUrl);
+
+                    String fileName;
+                    String fileExtension;
+
+                    if (report.getOriginalFileName() != null) {
+                        fileName = report.getOriginalFileName();
+                        fileExtension = getFileExtensionFromFilename(fileName);
+                        System.out.println("Using original filename from report model: " + fileName);
+                    } else {
+                        System.out.println("Original filename not found, defaulting to generic PDF");
+                        fileName = "document.pdf";
+                        fileExtension = "pdf";
+                    }
+
+                    if (!ALLOWED_FILE_TYPES.contains(fileExtension.toLowerCase())) {
+                        System.out.println("ERROR: File type not allowed: " + fileExtension);
+                        return ResponseEntity.badRequest().build();
+                    }
+
+                    URL url = new URL(cloudinaryUrl);
+                    InputStream inputStream = url.openStream();
+                    Resource resource = new InputStreamResource(inputStream);
+
+                    MediaType mediaType = getMediaTypeForExtension(fileExtension);
+                    System.out.println("Media type: " + mediaType);
+
+                    HttpHeaders headers = new HttpHeaders();
+                    headers.setContentType(mediaType);
+                    headers.setContentDispositionFormData("inline", fileName);
+
+                    System.out.println("SUCCESS: Returning resource");
+                    return ResponseEntity.ok()
+                            .headers(headers)
+                            .body(resource);
+                } else {
+                    System.out.println("ERROR: No attachments found - returning 404");
+                    return ResponseEntity.notFound().build();
+                }
+            } else {
+                System.out.println("ERROR: Report not found - returning 404");
+                return ResponseEntity.notFound().build();
+            }
+        } catch (Exception e) {
+            System.out.println("EXCEPTION in viewReport: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
-        return ResponseEntity.notFound().build();
     }
 
-    // DOWNLOAD uploaded document - 3️⃣ Updated to redirect
     @GetMapping("/{id}/download")
-    public ResponseEntity<Void> downloadReport(@PathVariable Long id) {
-        Optional<Report> reportOpt = reportService.getReportById(id);
-        if (reportOpt.isPresent() && reportOpt.get().getAttachments() != null
-                && !reportOpt.get().getAttachments().isEmpty()) {
-            String cloudinaryUrl = reportOpt.get().getAttachments().get(0);
-            HttpHeaders headers = new HttpHeaders();
-            headers.setLocation(URI.create(cloudinaryUrl));
-            return new ResponseEntity<>(headers, HttpStatus.SEE_OTHER);
+    public ResponseEntity<Resource> downloadReport(@PathVariable Long id) {
+        try {
+            System.out.println("=== DOWNLOAD REPORT DEBUG ===");
+            System.out.println("Requested report ID for download: " + id);
+
+            Optional<Report> reportOpt = reportService.getReportById(id);
+            System.out.println("Report found: " + reportOpt.isPresent());
+
+            if (reportOpt.isPresent()) {
+                Report report = reportOpt.get();
+                System.out.println("Report attachments: " + report.getAttachments());
+
+                if (report.getAttachments() != null && !report.getAttachments().isEmpty()) {
+                    String cloudinaryUrl = report.getAttachments().get(0);
+                    System.out.println("Cloudinary URL: " + cloudinaryUrl);
+
+                    String fileName;
+                    String fileExtension;
+
+                    if (report.getOriginalFileName() != null) {
+                        fileName = report.getOriginalFileName();
+                        fileExtension = getFileExtensionFromFilename(fileName);
+                        System.out.println("Using original filename from report model: " + fileName);
+                    } else {
+                        fileName = "document.pdf";
+                        fileExtension = "pdf";
+                        System.out.println("Original filename not found, defaulting to generic PDF");
+                    }
+
+                    if (!ALLOWED_FILE_TYPES.contains(fileExtension.toLowerCase())) {
+                        System.out.println("ERROR: File type not allowed for download - returning 400");
+                        return ResponseEntity.badRequest().build();
+                    }
+
+                    URL url = new URL(cloudinaryUrl);
+                    InputStream inputStream = url.openStream();
+                    Resource resource = new InputStreamResource(inputStream);
+
+                    MediaType mediaType = getMediaTypeForExtension(fileExtension);
+
+                    HttpHeaders headers = new HttpHeaders();
+                    headers.setContentType(mediaType);
+                    headers.setContentDispositionFormData("attachment", fileName);
+                    headers.add("Cache-Control", "no-cache, no-store, must-revalidate");
+                    headers.add("Pragma", "no-cache");
+                    headers.add("Expires", "0");
+
+                    System.out.println("SUCCESS: Returning download resource");
+                    return ResponseEntity.ok()
+                            .headers(headers)
+                            .body(resource);
+                } else {
+                    System.out.println("ERROR: No attachments found for download - returning 404");
+                    return ResponseEntity.notFound().build();
+                }
+            } else {
+                System.out.println("ERROR: Report not found for download - returning 404");
+                return ResponseEntity.notFound().build();
+            }
+        } catch (Exception e) {
+            System.out.println("EXCEPTION in downloadReport: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
-        return ResponseEntity.notFound().build();
     }
 
-    // Simple file upload endpoint - 4️⃣ Updated to upload to Cloudinary
     @PostMapping("/upload")
     public ResponseEntity<List<String>> uploadFiles(@RequestParam("files") MultipartFile[] files) {
         try {
+            System.out.println("=== FILE UPLOAD DEBUG ===");
+            System.out.println("Number of files received: " + files.length);
+
             List<String> uploadedUrls = new ArrayList<>();
             for (MultipartFile file : files) {
                 if (!file.isEmpty()) {
-                    Map uploadResult = cloudinary.uploader().upload(file.getBytes(), Map.of());
+                    String originalFilename = file.getOriginalFilename();
+                    System.out.println("Processing file: " + originalFilename);
+
+                    // Validate file type
+                    String fileExtension = getFileExtensionFromFilename(originalFilename);
+                    System.out.println("File extension: " + fileExtension);
+
+                    if (!ALLOWED_FILE_TYPES.contains(fileExtension.toLowerCase())) {
+                        System.out.println("ERROR: File type not allowed: " + fileExtension);
+                        return ResponseEntity.badRequest()
+                                .body(Arrays.asList("Error: Only PDF, DOC, DOCX, XLS, XLSX files are allowed"));
+                    }
+
+                    // Validate file size (10MB limit)
+                    System.out.println("File size: " + file.getSize() + " bytes");
+                    if (file.getSize() > 10 * 1024 * 1024) {
+                        System.out.println("ERROR: File too large");
+                        return ResponseEntity.badRequest()
+                                .body(Arrays.asList("Error: File size must be less than 10MB"));
+                    }
+
+                    Map<String, Object> options = Map.of(
+                            "resource_type", "raw",
+                            "access_mode", "public",
+                            "use_filename", true,
+                            "unique_filename", true,
+                            "overwrite", false,
+                            "folder", "reports");
+
+                    System.out.println("Uploading to Cloudinary...");
+                    Map uploadResult = cloudinary.uploader().upload(file.getBytes(), options);
                     String secureUrl = (String) uploadResult.get("secure_url");
+                    System.out.println("Upload successful. URL: " + secureUrl);
                     uploadedUrls.add(secureUrl);
                 }
             }
+            System.out.println("All files uploaded successfully. Total URLs: " + uploadedUrls.size());
             return ResponseEntity.ok(uploadedUrls);
         } catch (IOException e) {
+            System.out.println("ERROR in file upload: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(null);
+                    .body(Arrays.asList("Error uploading files: " + e.getMessage()));
         }
     }
 
-    // 5️⃣ This private method is no longer needed as we're not handling local
-    // files.
-    // private String getContentType(String fileName) {
-    // ...
-    // }
+    private String getFileExtensionFromFilename(String filename) {
+        if (filename == null || !filename.contains(".")) {
+            return "";
+        }
+        return filename.substring(filename.lastIndexOf('.') + 1);
+    }
+
+    private MediaType getMediaTypeForExtension(String extension) {
+        if (extension == null || extension.isEmpty()) {
+            return MediaType.APPLICATION_OCTET_STREAM;
+        }
+
+        switch (extension.toLowerCase()) {
+            case "pdf":
+                return MediaType.APPLICATION_PDF;
+            case "doc":
+                return MediaType.valueOf("application/msword");
+            case "docx":
+                return MediaType.valueOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+            case "xls":
+            case "xlsx":
+                return MediaType.valueOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            default:
+                return MediaType.APPLICATION_OCTET_STREAM;
+        }
+    }
 }
