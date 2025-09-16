@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
@@ -34,6 +35,7 @@ public class AttendanceController {
     private EmployeeRepository employeeRepository;
 
     // ✅ Endpoint to get all attendance records
+    // Consider deprecating or making this endpoint paginated for performance.
     @GetMapping
     public ResponseEntity<List<AttendanceWithEmployeeDTO>> getAllAttendance() {
         List<Attendance> attendanceRecords = attendanceRepository.findAll();
@@ -46,9 +48,8 @@ public class AttendanceController {
             dto.setCheckOutTime(att.getCheckOutTime());
             dto.setStatus(att.getStatus());
             dto.setWorkHours(att.getWorkHours());
-            dto.setWorkLocation(att.getWorkLocation()); // ✅ include work location
+            dto.setWorkLocation(att.getWorkLocation());
 
-            // Fetch employee details
             Employee emp = employeeRepository.findByEmployeeId(att.getEmployeeId()).orElse(null);
             if (emp != null) {
                 dto.setEmployeeName(emp.getEmployeeName());
@@ -59,25 +60,59 @@ public class AttendanceController {
         return ResponseEntity.ok(result);
     }
 
-    // ✅ Endpoint to get attendance for a specific employee
+    // ✅ NEW Endpoint to get attendance by date range
+    @GetMapping("/by-date-range")
+    public ResponseEntity<List<AttendanceWithEmployeeDTO>> getAttendanceByDateRange(
+            @RequestParam String startDate,
+            @RequestParam String endDate) {
+
+        logger.info("Fetching attendance records from {} to {}", startDate, endDate);
+
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+        LocalDate startLocalDate = LocalDate.parse(startDate, formatter);
+        LocalDate endLocalDate = LocalDate.parse(endDate, formatter);
+
+        List<Attendance> attendanceRecords = attendanceRepository.findByDateBetween(startLocalDate, endLocalDate);
+
+        List<AttendanceWithEmployeeDTO> result = attendanceRecords.stream().map(att -> {
+            AttendanceWithEmployeeDTO dto = new AttendanceWithEmployeeDTO();
+            dto.setId(att.getId());
+            dto.setEmployeeId(att.getEmployeeId());
+            dto.setDate(att.getDate());
+            dto.setCheckInTime(att.getCheckInTime());
+            dto.setCheckOutTime(att.getCheckOutTime());
+            dto.setStatus(att.getStatus());
+            dto.setWorkHours(att.getWorkHours());
+            dto.setWorkLocation(att.getWorkLocation());
+
+            Employee emp = employeeRepository.findByEmployeeId(att.getEmployeeId()).orElse(null);
+            if (emp != null) {
+                dto.setEmployeeName(emp.getEmployeeName());
+                dto.setDepartment(emp.getDepartment());
+            }
+            return dto;
+        }).collect(Collectors.toList());
+
+        return ResponseEntity.ok(result);
+    }
+
+    // The other endpoints remain the same
     @GetMapping("/employee/{employeeId}")
     public ResponseEntity<List<Attendance>> getEmployeeAttendance(@PathVariable String employeeId) {
         List<Attendance> attendanceRecords = attendanceRepository.findByEmployeeIdOrderByDateDesc(employeeId);
         return ResponseEntity.ok(attendanceRecords);
     }
 
-    // ✅ Endpoint to mark attendance (sign-in or sign-out)
     @PostMapping("/mark")
     public ResponseEntity<?> markAttendance(@RequestBody java.util.Map<String, Object> request) {
         try {
             String employeeId = (String) request.get("employeeId");
             String checkInTimeStr = (String) request.get("checkInTime");
             String checkOutTimeStr = (String) request.get("checkOutTime");
-            String workLocation = (String) request.get("workLocation"); // ✅ new
+            String workLocation = (String) request.get("workLocation");
 
             logger.info("Attendance request received for employee: {}", employeeId);
 
-            // Check if employee exists
             Optional<Employee> employeeOpt = employeeRepository.findByEmployeeId(employeeId);
             if (employeeOpt.isEmpty()) {
                 logger.warn("Employee with ID {} not found in employees table", employeeId);
@@ -85,8 +120,6 @@ public class AttendanceController {
             }
 
             LocalDate today = LocalDate.now();
-
-            // Find existing record for today
             Optional<Attendance> existingAttendanceOpt = attendanceRepository.findByEmployeeIdAndDate(employeeId,
                     today);
 
@@ -117,19 +150,16 @@ public class AttendanceController {
                 recordToSave.setWorkHours(0.0);
             }
 
-            // ✅ Save work location if provided
             if (workLocation != null && !workLocation.isEmpty()) {
                 recordToSave.setWorkLocation(workLocation);
             }
 
-            // Handle Sign In Logic
             if (checkInTimeStr != null && recordToSave.getCheckInTime() == null) {
                 recordToSave.setCheckInTime(LocalTime.parse(checkInTimeStr));
                 recordToSave.setStatus("present");
                 recordToSave.setWorkHours(0.0);
             }
 
-            // Handle Sign Out Logic
             if (checkOutTimeStr != null && recordToSave.getCheckInTime() != null
                     && recordToSave.getCheckOutTime() == null) {
                 recordToSave.setCheckOutTime(LocalTime.parse(checkOutTimeStr));
@@ -165,7 +195,7 @@ public class AttendanceController {
         }
     }
 
-    // ✅ Endpoint to get all employees with their attendance status for today
+    // The other endpoint remains the same
     @GetMapping("/today-status")
     public ResponseEntity<List<EmployeeAttendanceStatusDTO>> getTodayAttendanceStatus() {
         LocalDate today = LocalDate.now();
@@ -188,7 +218,7 @@ public class AttendanceController {
                 dto.setCheckOutTime(attendance.getCheckOutTime());
                 dto.setStatus(attendance.getStatus());
                 dto.setWorkHours(attendance.getWorkHours());
-                dto.setWorkLocation(attendance.getWorkLocation()); // ✅ added
+                dto.setWorkLocation(attendance.getWorkLocation());
 
                 if (attendance.getCheckInTime() != null && attendance.getCheckOutTime() != null) {
                     dto.setAttendanceStatus("completed");

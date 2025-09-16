@@ -3,16 +3,17 @@ package com.example.storemanagementbackend.controller;
 import com.example.storemanagementbackend.dto.ElectricBillsDTO;
 import com.example.storemanagementbackend.model.ElectricBills;
 import com.example.storemanagementbackend.repository.ElectricBillsRepository;
+import com.cloudinary.Cloudinary;
+import com.cloudinary.utils.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -24,7 +25,8 @@ public class ElectricBillsController {
     @Autowired
     private ElectricBillsRepository repository;
 
-    private final String UPLOAD_DIR = System.getProperty("user.dir") + "/uploads/";
+    @Autowired
+    private Cloudinary cloudinary;
 
     // ✅ Get all bills
     @GetMapping
@@ -76,10 +78,10 @@ public class ElectricBillsController {
             bill.setPayment(paymentValue);
             bill.setRemarks(remarks);
 
-            // File handling
+            // File handling - Cloudinary
             if (file != null && !file.isEmpty()) {
-                String fileName = saveFile(file);
-                bill.setDocumentPath("/uploads/" + fileName);
+                String cloudUrl = uploadToCloudinary(file, "electric-bills/documents");
+                bill.setDocumentPath(cloudUrl);
             }
 
             ElectricBills saved = repository.save(bill);
@@ -141,10 +143,10 @@ public class ElectricBillsController {
                         bill.setPayment(paymentValue);
                         bill.setRemarks(remarks);
 
-                        // File handling
+                        // File handling - Cloudinary
                         if (file != null && !file.isEmpty()) {
-                            String fileName = saveFile(file);
-                            bill.setDocumentPath("/uploads/" + fileName);
+                            String cloudUrl = uploadToCloudinary(file, "electric-bills/documents");
+                            bill.setDocumentPath(cloudUrl);
                         }
 
                         ElectricBills updated = repository.save(bill);
@@ -164,19 +166,15 @@ public class ElectricBillsController {
         return ResponseEntity.ok().build();
     }
 
-    // ✅ File saving helper
-    private String saveFile(MultipartFile file) {
+    // ✅ Upload to Cloudinary helper
+    private String uploadToCloudinary(MultipartFile file, String folder) {
         try {
-            String fileName = UUID.randomUUID() + "_" + file.getOriginalFilename();
-            File uploadDir = new File(UPLOAD_DIR);
-            if (!uploadDir.exists()) {
-                uploadDir.mkdirs();
-            }
-            File targetFile = new File(uploadDir, fileName);
-            file.transferTo(targetFile);
-            return fileName;
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to save file: " + e.getMessage(), e);
+            Map<String, Object> uploadResult = cloudinary.uploader().upload(
+                    file.getBytes(),
+                    ObjectUtils.asMap("folder", folder));
+            return uploadResult.get("secure_url").toString();
+        } catch (Exception e) {
+            throw new RuntimeException("Cloudinary upload failed: " + e.getMessage(), e);
         }
     }
 

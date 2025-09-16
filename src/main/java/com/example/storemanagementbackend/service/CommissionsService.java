@@ -1,26 +1,21 @@
 package com.example.storemanagementbackend.service;
 
-
 import com.example.storemanagementbackend.dto.CommissionsDTO;
 import com.example.storemanagementbackend.model.Commission;
 import com.example.storemanagementbackend.model.Commission.PaymentMode;
 import com.example.storemanagementbackend.repository.CommissionsRepository;
 import org.springframework.stereotype.Service;
 
-
 import java.util.List;
 import java.util.stream.Collectors;
-
 
 @Service
 public class CommissionsService {
     private final CommissionsRepository commissionsRepository;
 
-
     public CommissionsService(CommissionsRepository commissionsRepository) {
         this.commissionsRepository = commissionsRepository;
     }
-
 
     public CommissionsDTO createCommission(CommissionsDTO dto) {
         Commission commission = new Commission();
@@ -28,8 +23,8 @@ public class CommissionsService {
         commission.setRecipient(dto.getRecipient());
         commission.setAchieved(dto.getAchieved());
         commission.setPending(dto.getPending());
-        commission.setAmount(dto.getPayment());
         commission.setPayment(dto.getPayment());
+        commission.setAmount(dto.getPayment()); // Added this line
         commission.setPaymentMode(PaymentMode.valueOf(dto.getPaymentMode()));
         commission.setRemarks(dto.getRemarks());
         commission.setDate(dto.getDate());
@@ -37,13 +32,17 @@ public class CommissionsService {
         return convertToDTO(commissionsRepository.save(commission));
     }
 
+    public CommissionsDTO getCommissionById(Long id) {
+        return commissionsRepository.findById(id)
+                .map(this::convertToDTO)
+                .orElse(null);
+    }
 
     public List<CommissionsDTO> getAllCommissions() {
         return commissionsRepository.findAll().stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
     }
-
 
     public CommissionsDTO updateCommission(Long id, CommissionsDTO dto) {
         Commission commission = commissionsRepository.findById(id)
@@ -52,20 +51,20 @@ public class CommissionsService {
         commission.setRecipient(dto.getRecipient());
         commission.setAchieved(dto.getAchieved());
         commission.setPending(dto.getPending());
-        commission.setAmount(dto.getPayment());
         commission.setPayment(dto.getPayment());
+        commission.setAmount(dto.getPayment()); // Added this line
         commission.setPaymentMode(PaymentMode.valueOf(dto.getPaymentMode()));
         commission.setRemarks(dto.getRemarks());
         commission.setDate(dto.getDate());
-        commission.setDocumentPath(dto.getDocumentPath());
+        if (dto.getDocumentPath() != null) {
+            commission.setDocumentPath(dto.getDocumentPath());
+        }
         return convertToDTO(commissionsRepository.save(commission));
     }
-
 
     public void deleteCommission(Long id) {
         commissionsRepository.deleteById(id);
     }
-
 
     private CommissionsDTO convertToDTO(Commission commission) {
         CommissionsDTO dto = new CommissionsDTO();
@@ -82,4 +81,3 @@ public class CommissionsService {
         return dto;
     }
 }
-

@@ -7,24 +7,24 @@ import java.time.LocalDate;
 
 public class PettyCashDTO {
     private Long id;
-    
+
     @JsonProperty("item_name")
     private String itemName;
-    
+
     @JsonProperty("paid_to")
     private String paidTo;
-    
+
     @JsonProperty("bill_no")
     private String billNo;
-    
+
     private BigDecimal amount;
     private PaymentMode paymentMode;
-    
+
     @JsonProperty("payment_date")
     private LocalDate paymentDate;
-    
+
     private String remarks;
-    
+
     @JsonProperty("documentpath")
     private String documentPath;
 

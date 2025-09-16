@@ -3,25 +3,20 @@ package com.example.storemanagementbackend.service.impl;
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
 import com.example.storemanagementbackend.service.FileStorageService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
-
 import java.io.IOException;
-import java.net.MalformedURLException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 public class FileStorageServiceImpl implements FileStorageService {
 
-    private Path fileStorageLocation;
+    private static final Logger logger = LoggerFactory.getLogger(FileStorageServiceImpl.class);
 
     private final Cloudinary cloudinary;
 
@@ -32,58 +27,60 @@ public class FileStorageServiceImpl implements FileStorageService {
 
     @Override
     public String storeFile(MultipartFile file) {
-        this.fileStorageLocation = getFileStorageLocation("uploads");
-        String fileName = StringUtils.cleanPath(file.getOriginalFilename());
-        try {
-            if (fileName.contains("..")) {
-                throw new RuntimeException("Sorry! Filename contains invalid path sequence " + fileName);
-            }
-
-            Path targetLocation = this.fileStorageLocation.resolve(fileName);
-            Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
-
-            return fileName;
-        } catch (IOException ex) {
-            throw new RuntimeException("Could not store file " + fileName + ". Please try again!", ex);
+        if (file.isEmpty()) {
+            logger.warn("Attempted to store an empty file.");
+            throw new IllegalArgumentException("Cannot store an empty file.");
         }
-    }
 
-    @Override
-    public Resource loadFileAsResource(String fileName) {
-        this.fileStorageLocation = getFileStorageLocation("uploads");
         try {
-            Path filePath = this.fileStorageLocation.resolve(fileName).normalize();
-            Resource resource = new UrlResource(filePath.toUri());
-            if (resource.exists()) {
-                return resource;
-            } else {
-                throw new RuntimeException("File not found " + fileName);
-            }
-        } catch (MalformedURLException ex) {
-            throw new RuntimeException("File not found " + fileName, ex);
-        }
-    }
-
-    @Override
-    public String storeFileToCloudinary(MultipartFile file) {
-        try {
-            Map uploadResult = cloudinary.uploader().upload(file.getBytes(),
-                    ObjectUtils.asMap("resource_type", "auto"));
-            return uploadResult.get("secure_url").toString();
+            String folder = "salary-reimbursements";
+            Map<String, Object> uploadOptions = ObjectUtils.asMap("folder", folder, "resource_type", "auto");
+            Map uploadResult = cloudinary.uploader().upload(file.getBytes(), uploadOptions);
+            String finalUrl = (String) uploadResult.get("secure_url");
+            logger.info("File uploaded successfully. Final URL: {}", finalUrl);
+            return finalUrl;
         } catch (IOException e) {
-            throw new RuntimeException("Could not upload file to Cloudinary", e);
+            logger.error("Failed to store file on Cloudinary: ", e);
+            throw new RuntimeException("Failed to store file on Cloudinary.", e);
         }
     }
 
     @Override
-    public Path getFileStorageLocation(String uploadDir) {
-        this.fileStorageLocation = Paths.get(uploadDir)
-                .toAbsolutePath().normalize();
-        try {
-            Files.createDirectories(this.fileStorageLocation);
-        } catch (Exception ex) {
-            throw new RuntimeException("Could not create the directory where the uploaded files will be stored.", ex);
+    public void deleteFile(String fileUrl) {
+        if (fileUrl == null || fileUrl.isEmpty()) {
+            logger.warn("Attempted to delete a null or empty file URL.");
+            return;
         }
-        return this.fileStorageLocation;
+
+        try {
+            String publicId = extractPublicId(fileUrl);
+            if (publicId != null) {
+                logger.info("Deleting file with public ID: {}", publicId);
+                cloudinary.uploader().destroy(publicId, ObjectUtils.emptyMap());
+                logger.info("Cloudinary deletion successful for {}.", publicId);
+            } else {
+                logger.error("Could not extract public ID from URL: {}", fileUrl);
+            }
+        } catch (IOException e) {
+            logger.error("Failed to delete file from Cloudinary: ", e);
+            throw new RuntimeException("Failed to delete file from Cloudinary.", e);
+        }
+    }
+
+    private String extractPublicId(String url) {
+        if (url == null || url.isEmpty()) {
+            return null;
+        }
+        // This regex is more robust for extracting the public ID
+        // It captures everything after 'v' (version) and a slash, up to the file
+        // extension
+        Pattern pattern = Pattern.compile("upload/v\\d+/(.*)\\..*");
+        Matcher matcher = pattern.matcher(url);
+
+        if (matcher.find()) {
+            return matcher.group(1);
+        }
+        logger.error("Could not extract public ID from URL: {}", url);
+        return null;
     }
 }

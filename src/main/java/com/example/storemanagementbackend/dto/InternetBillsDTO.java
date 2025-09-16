@@ -1,9 +1,7 @@
 package com.example.storemanagementbackend.dto;
 
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
-
 
 public class InternetBillsDTO {
     private Long id;
@@ -14,43 +12,77 @@ public class InternetBillsDTO {
     private String month;
     private BigDecimal payment;
     private String remarks;
-    private String documentPath;
+    private String documentUrl;
 
+    public Long getId() {
+        return id;
+    }
 
-    // Getters
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    public void setId(Long id) {
+        this.id = id;
+    }
 
+    public String getAccountNo() {
+        return accountNo;
+    }
 
-    public String getAccountNo() { return accountNo; }
-    public void setAccountNo(String accountNo) { this.accountNo = accountNo; }
+    public void setAccountNo(String accountNo) {
+        this.accountNo = accountNo;
+    }
 
+    public LocalDate getPaymentDate() {
+        return paymentDate;
+    }
 
-    public LocalDate getPaymentDate() { return paymentDate; }
-    public void setPaymentDate(LocalDate paymentDate) { this.paymentDate = paymentDate; }
+    public void setPaymentDate(LocalDate paymentDate) {
+        this.paymentDate = paymentDate;
+    }
 
+    public LocalDate getDate() {
+        return date;
+    }
 
-    public LocalDate getDate() { return date; }
-    public void setDate(LocalDate date) { this.date = date; }
+    public void setDate(LocalDate date) {
+        this.date = date;
+    }
 
+    public String getPaymentMode() {
+        return paymentMode;
+    }
 
-    public String getPaymentMode() { return paymentMode; }
-    public void setPaymentMode(String paymentMode) { this.paymentMode = paymentMode; }
+    public void setPaymentMode(String paymentMode) {
+        this.paymentMode = paymentMode;
+    }
 
+    public String getMonth() {
+        return month;
+    }
 
-    public String getMonth() { return month; }
-    public void setMonth(String month) { this.month = month; }
+    public void setMonth(String month) {
+        this.month = month;
+    }
 
+    public BigDecimal getPayment() {
+        return payment;
+    }
 
-    public BigDecimal getPayment() { return payment; }
-    public void setPayment(BigDecimal payment) { this.payment = payment; }
+    public void setPayment(BigDecimal payment) {
+        this.payment = payment;
+    }
 
+    public String getRemarks() {
+        return remarks;
+    }
 
-    public String getRemarks() { return remarks; }
-    public void setRemarks(String remarks) { this.remarks = remarks; }
+    public void setRemarks(String remarks) {
+        this.remarks = remarks;
+    }
 
+    public String getDocumentUrl() {
+        return documentUrl;
+    }
 
-    public String getDocumentPath() { return documentPath; }
-    public void setDocumentPath(String documentPath) { this.documentPath = documentPath; }
+    public void setDocumentUrl(String documentUrl) {
+        this.documentUrl = documentUrl;
+    }
 }
-

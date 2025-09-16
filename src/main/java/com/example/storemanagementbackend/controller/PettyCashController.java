@@ -33,17 +33,12 @@ public class PettyCashController {
 
     @PostMapping("/upload")
     public ResponseEntity<PettyCashDTO> createPettyCashWithFile(
-        @RequestParam("file") MultipartFile file,
-        @RequestParam("pettyCashData") String pettyCashDataJson
-    ) {
+            @RequestParam("file") MultipartFile file,
+            @RequestParam("pettyCashData") String pettyCashDataJson) {
         try {
             PettyCashDTO pettyCashDTO = objectMapper.readValue(pettyCashDataJson, PettyCashDTO.class);
-            String fileName = fileStorageService.storeFile(file);
-            String downloadUri = ServletUriComponentsBuilder.fromCurrentContextPath()
-                .path("/uploads/")
-                .path(fileName)
-                .toUriString();
-            pettyCashDTO.setDocumentPath(downloadUri);
+            String fileUrl = fileStorageService.storeFile(file); // Get the correct Cloudinary URL
+            pettyCashDTO.setDocumentPath(fileUrl); // Set the document path to the Cloudinary URL
             return ResponseEntity.ok(pettyCashService.createPettyCash(pettyCashDTO));
         } catch (Exception e) {
             return ResponseEntity.badRequest().build();
@@ -62,18 +57,13 @@ public class PettyCashController {
 
     @PostMapping("/upload/{id}")
     public ResponseEntity<PettyCashDTO> updatePettyCashWithFile(
-        @PathVariable Long id,
-        @RequestParam("file") MultipartFile file,
-        @RequestParam("pettyCashData") String pettyCashDataJson
-    ) {
+            @PathVariable Long id,
+            @RequestParam("file") MultipartFile file,
+            @RequestParam("pettyCashData") String pettyCashDataJson) {
         try {
             PettyCashDTO pettyCashDTO = objectMapper.readValue(pettyCashDataJson, PettyCashDTO.class);
-            String fileName = fileStorageService.storeFile(file);
-            String downloadUri = ServletUriComponentsBuilder.fromCurrentContextPath()
-                .path("/uploads/")
-                .path(fileName)
-                .toUriString();
-            pettyCashDTO.setDocumentPath(downloadUri);
+            String fileUrl = fileStorageService.storeFile(file); // Get the correct Cloudinary URL
+            pettyCashDTO.setDocumentPath(fileUrl); // Set the document path to the Cloudinary URL
             return ResponseEntity.ok(pettyCashService.updatePettyCash(id, pettyCashDTO));
         } catch (Exception e) {
             return ResponseEntity.badRequest().build();
