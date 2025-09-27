@@ -17,6 +17,7 @@ public class Employee {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // These three are required, and you are sending them via CSV/Postman
     @Column(unique = true, nullable = false)
     private String employeeId;
 
@@ -26,32 +27,42 @@ public class Employee {
     @Column(unique = true, nullable = false)
     private String email;
 
+    // The fields below are now explicitly set to nullable=true or are inherently
+    // nullable.
+
+    @Column(nullable = true) // Explicitly allow null
     private String phoneNumber;
 
+    @Column(nullable = true) // Explicitly allow null
     private String bloodGroup;
 
-    private String profilePhotoUrl; // Cloudinary secure URL
+    @Column(nullable = true) // Explicitly allow null
+    private String profilePhotoUrl;
 
-    private String profilePhotoPublicId; // Cloudinary public ID for deletion/updating
+    @Column(nullable = true) // Explicitly allow null
+    private String profilePhotoPublicId;
 
-    @Column(columnDefinition = "TEXT")
+    @Column(columnDefinition = "TEXT", nullable = true) // Explicitly allow null
     private String currentAddress;
 
-    @Column(columnDefinition = "TEXT")
+    @Column(columnDefinition = "TEXT", nullable = true) // Explicitly allow null
     private String permanentAddress;
 
+    @Column(nullable = true) // Explicitly allow null (if password hashing is done, this can't be null)
     private String password;
 
+    @Column(nullable = true) // Explicitly allow null
     private String position;
 
+    @Column(nullable = true) // **CRITICAL: This often causes silent failures.**
     private String department;
 
+    @Column(nullable = true) // CRITICAL: Allows saving if DOJ is blank in the CSV (sent as null)
     private LocalDate joiningDate;
 
+    @Column(nullable = true)
     private LocalDate relievingDate;
 
-    private String status; // Joining, Active, Relieving
-
-    // private String breakStatus; // AVAILABLE, ON_BREAK
-    //
+    @Column(nullable = true) // Explicitly allow null
+    private String status;
 }

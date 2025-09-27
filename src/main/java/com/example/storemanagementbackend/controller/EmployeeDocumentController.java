@@ -70,6 +70,10 @@ public class EmployeeDocumentController {
             @PathVariable String employeeId,
             @RequestParam("file") MultipartFile file) {
 
+        if (file.isEmpty()) {
+            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+        }
+
         String fileDownloadUri = fileStorageService.storeFile(file);
         String originalFileName = file.getOriginalFilename();
 
@@ -86,6 +90,7 @@ public class EmployeeDocumentController {
             document.setOriginalFileName(originalFileName);
             document.setFileType(file.getContentType());
             document.setSize(file.getSize());
+            document.setFileName(originalFileName); // This is the corrected line
         } else {
             document = new EmployeeDocument();
             document.setEmployeeId(employeeId);
@@ -94,6 +99,7 @@ public class EmployeeDocumentController {
             document.setFileType(file.getContentType());
             document.setSize(file.getSize());
             document.setFileDownloadUri(fileDownloadUri);
+            document.setFileName(originalFileName); // This is the corrected line
         }
 
         document = documentRepository.save(document);
@@ -124,6 +130,7 @@ public class EmployeeDocumentController {
 
         try {
             String fileDownloadUri = fileStorageService.storeFile(file);
+            String originalFileName = file.getOriginalFilename();
 
             List<EmployeeDocument> existingDocs = documentRepository.findByEmployeeIdAndDocumentType(employeeId,
                     "PHOTO");
@@ -138,8 +145,8 @@ public class EmployeeDocumentController {
                 document.setEmployeeId(employeeId);
                 document.setDocumentType("PHOTO");
             }
-
-            document.setOriginalFileName(file.getOriginalFilename());
+            document.setFileName(originalFileName); // This is the corrected line
+            document.setOriginalFileName(originalFileName);
             document.setFileType(file.getContentType());
             document.setSize(file.getSize());
             document.setFileDownloadUri(fileDownloadUri);
@@ -177,6 +184,7 @@ public class EmployeeDocumentController {
             document.setEmployeeId(employeeId);
             document.setDocumentType(docType.toUpperCase());
             document.setOriginalFileName(originalFileName);
+            document.setFileName(originalFileName); // This is the corrected line
             document.setFileType(file.getContentType());
             document.setSize(file.getSize());
             document.setFileDownloadUri(fileDownloadUri);
