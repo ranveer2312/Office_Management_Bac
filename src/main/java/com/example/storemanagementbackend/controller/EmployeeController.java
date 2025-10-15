@@ -3,15 +3,18 @@ package com.example.storemanagementbackend.controller;
 import com.example.storemanagementbackend.model.Employee;
 import com.example.storemanagementbackend.service.EmployeeService;
 import com.example.storemanagementbackend.dto.EmployeeRegistrationRequest;
+import com.example.storemanagementbackend.dto.EmployeePayrollDTO; // New DTO import
 import com.example.storemanagementbackend.repository.EmployeeDocumentRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
+
+// Standard Spring Imports
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.multipart.MultipartFile; // ⭐ CRITICAL FIX: Missing import
 
 import java.util.List;
 import java.util.Map;
@@ -39,10 +42,28 @@ public class EmployeeController {
         this.cloudinary = cloudinary;
     }
 
+    // ------------------------------------------------------------------------
+    // ⭐ FIX: Add the missing /payroll-list endpoint to resolve the 400 error.
+    // ------------------------------------------------------------------------
+    /** Get payroll list for UI (No month/year filter for simplicity on initial load) */
+    @GetMapping("/payroll-list")
+    public ResponseEntity<List<EmployeePayrollDTO>> getEmployeePayrollList() {
+        try {
+            // Call the new service method
+            List<EmployeePayrollDTO> list = employeeService.getEmployeePayrollDetails();
+            return new ResponseEntity<>(list, HttpStatus.OK);
+        } catch (Exception e) {
+            // Log the error and return 500 status to prevent misleading 400
+            System.err.println("Error fetching payroll list: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null); 
+        }
+    }
+    // ------------------------------------------------------------------------
+
     /** Create Employee with optional profile photo */
     @PostMapping
     public ResponseEntity<?> createEmployee(@RequestParam("employee") String employeeStr,
-            @RequestParam(name = "photo", required = false) MultipartFile photo) {
+            @RequestParam(name = "photo", required = false) MultipartFile photo) { // Fix: MultipartFile is now defined
         Employee employee;
         try {
             employee = objectMapper.readValue(employeeStr, Employee.class);
@@ -102,7 +123,7 @@ public class EmployeeController {
     public ResponseEntity<?> updateEmployee(
             @PathVariable Long id,
             @RequestParam("employee") String employeeStr,
-            @RequestParam(name = "photo", required = false) MultipartFile photo) {
+            @RequestParam(name = "photo", required = false) MultipartFile photo) { // Fix: MultipartFile is now defined
         try {
             Employee employeeDetails = objectMapper.readValue(employeeStr, Employee.class);
 

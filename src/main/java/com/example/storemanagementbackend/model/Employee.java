@@ -1,10 +1,21 @@
 package com.example.storemanagementbackend.model;
 
-import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import java.time.LocalDate;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.FetchType; // Import FetchType
+
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
-import java.time.LocalDate;
 
 @Entity
 @Table(name = "employees")
@@ -17,7 +28,6 @@ public class Employee {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // These three are required, and you are sending them via CSV/Postman
     @Column(unique = true, nullable = false)
     private String employeeId;
 
@@ -27,42 +37,66 @@ public class Employee {
     @Column(unique = true, nullable = false)
     private String email;
 
-    // The fields below are now explicitly set to nullable=true or are inherently
-    // nullable.
-
-    @Column(nullable = true) // Explicitly allow null
-    private String phoneNumber;
-
-    @Column(nullable = true) // Explicitly allow null
-    private String bloodGroup;
-
-    @Column(nullable = true) // Explicitly allow null
-    private String profilePhotoUrl;
-
-    @Column(nullable = true) // Explicitly allow null
-    private String profilePhotoPublicId;
-
-    @Column(columnDefinition = "TEXT", nullable = true) // Explicitly allow null
-    private String currentAddress;
-
-    @Column(columnDefinition = "TEXT", nullable = true) // Explicitly allow null
-    private String permanentAddress;
-
-    @Column(nullable = true) // Explicitly allow null (if password hashing is done, this can't be null)
-    private String password;
-
-    @Column(nullable = true) // Explicitly allow null
+    // --- Organizational Details ---
+    @Column(nullable = true)
     private String position;
 
-    @Column(nullable = true) // **CRITICAL: This often causes silent failures.**
+    @Column(nullable = true)
     private String department;
 
-    @Column(nullable = true) // CRITICAL: Allows saving if DOJ is blank in the CSV (sent as null)
+    @Column(nullable = true)
+    private String designation; // Restored Designation field
+
+    @Column(nullable = true)
     private LocalDate joiningDate;
+
+    @Column(nullable = true)
+    private String location; // Restored Location field
+
+    // --- NEW: PAYSLIP BASE SALARY (Gross Monthly Salary) ---
+    // Required for payslip calculation logic (50% Basic, 40% HRA)
+    @Column(name = "gross_monthly_salary", nullable = false)
+    private double grossMonthlySalary;
+
+    // --- NEW: PAN Number (Often stored on Employee entity) ---
+    @Column(name = "pan", unique = true, nullable = true)
+    private String pan; 
+
+    // --- Relationship to BankDetail (Inverse Side) ---
+    // CRITICAL FIX: Changed FetchType to EAGER to ensure bank details are loaded
+    // whenever the Employee entity is fetched for payslip generation.
+    @OneToOne(mappedBy = "employee", cascade = CascadeType.ALL, fetch = FetchType.EAGER) 
+    @JsonIgnore
+    private BankDetail bankDetail;
+
+    // --- General Employee Fields ---
+    @Column(nullable = true)
+    private String phoneNumber;
+
+    @Column(nullable = true)
+    private LocalDate dateOfBirth; // Restored Date of Birth field
+
+    @Column(nullable = true)
+    private String bloodGroup;
+
+    @Column(nullable = true)
+    private String profilePhotoUrl;
+
+    @Column(nullable = true)
+    private String profilePhotoPublicId;
+
+    @Column(columnDefinition = "TEXT", nullable = true)
+    private String currentAddress;
+
+    @Column(columnDefinition = "TEXT", nullable = true)
+    private String permanentAddress;
+
+    @Column(nullable = true)
+    private String password;
 
     @Column(nullable = true)
     private LocalDate relievingDate;
 
-    @Column(nullable = true) // Explicitly allow null
+    @Column(nullable = true)
     private String status;
 }

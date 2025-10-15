@@ -17,16 +17,22 @@ public class AttendanceService {
     private AttendanceRepository attendanceRepository;
 
     /**
-     * Marks an employee's attendance (sign-in or sign-out).
+     * Marks an employee's attendance (sign-in or sign-out) for a specific date.
+     * The date must be provided in the request or it defaults to today.
+     * * @param attendanceRequest The Attendance object containing employeeId, date, and check-in/out times.
+     * @return The saved Attendance record.
      */
     public Attendance markAttendance(Attendance attendanceRequest) {
-        LocalDate today = LocalDate.now();
-        if (attendanceRequest.getDate() == null) {
-            attendanceRequest.setDate(today);
+        
+        // Ensure the date is set, defaulting to today if not provided
+        LocalDate attendanceDate = attendanceRequest.getDate();
+        if (attendanceDate == null) {
+            attendanceDate = LocalDate.now();
+            attendanceRequest.setDate(attendanceDate);
         }
 
         Optional<Attendance> existingAttendanceOptional = attendanceRepository
-                .findByEmployeeIdAndDate(attendanceRequest.getEmployeeId(), attendanceRequest.getDate());
+                .findByEmployeeIdAndDate(attendanceRequest.getEmployeeId(), attendanceDate);
 
         Attendance recordToSave;
 
@@ -65,17 +71,19 @@ public class AttendanceService {
                     recordToSave.setStatus("present");
                 }
 
-                recordToSave.setWorkHours(Math.round(hoursWorked * 10.0) / 10.0);
+                // Rounds to one decimal place
+                recordToSave.setWorkHours(Math.round(hoursWorked * 10.0) / 10.0); 
             } else if (attendanceRequest.getCheckOutTime() != null &&
                     recordToSave.getCheckInTime() == null) {
+                // Check-out without Check-in
                 throw new IllegalArgumentException("Cannot sign out without a prior sign-in for the day.");
             }
 
         } else {
-            // New record
+            // New record - must be a check-in or a full record
             recordToSave = new Attendance();
             recordToSave.setEmployeeId(attendanceRequest.getEmployeeId());
-            recordToSave.setDate(attendanceRequest.getDate());
+            recordToSave.setDate(attendanceDate);
             recordToSave.setWorkHours(0.0);
 
             // ✅ Set work location from request
@@ -84,9 +92,31 @@ public class AttendanceService {
             if (attendanceRequest.getCheckInTime() != null) {
                 recordToSave.setCheckInTime(attendanceRequest.getCheckInTime());
                 recordToSave.setStatus("present");
+                
+                // If both Check-in and Check-out are sent in a single request for a new record (e.g., for backdating)
+                if (attendanceRequest.getCheckOutTime() != null) {
+                    recordToSave.setCheckOutTime(attendanceRequest.getCheckOutTime());
+                    
+                    long minutesWorked = ChronoUnit.MINUTES.between(
+                        recordToSave.getCheckInTime(),
+                        recordToSave.getCheckOutTime());
+                    double hoursWorked = minutesWorked / 60.0;
+                    
+                    if (hoursWorked < 4.5) {
+                        recordToSave.setStatus("absent");
+                    } else if (hoursWorked < 9) {
+                        recordToSave.setStatus("half-day");
+                    } else {
+                        recordToSave.setWorkHours(Math.round(hoursWorked * 10.0) / 10.0);
+                        recordToSave.setStatus("present");
+                    }
+                    recordToSave.setWorkHours(Math.round(hoursWorked * 10.0) / 10.0);
+                }
+
             } else if (attendanceRequest.getCheckOutTime() != null) {
                 throw new IllegalArgumentException("Cannot sign out without a prior sign-in.");
             } else {
+                // No check-in or check-out, just creating a record (usually an "absent" placeholder)
                 recordToSave.setStatus("absent");
             }
         }

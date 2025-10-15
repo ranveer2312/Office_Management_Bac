@@ -21,31 +21,31 @@ import java.util.stream.Collectors;
 @Entity
 @Table(name = "users")
 public class User implements UserDetails {
-    
+    // ... (Fields omitted for brevity)
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    
+
     private String username;
     private String email;
     private String password;
     private String fullName;
-    
+
     @ManyToMany(fetch = FetchType.EAGER)
-    @JoinTable(
-            name = "user_roles",
-            joinColumns = @JoinColumn(name = "user_id"),
-            inverseJoinColumns = @JoinColumn(name = "role_id")
-    )
+    @JoinTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"), inverseJoinColumns = @JoinColumn(name = "role_id"))
     private Set<Role> roles = new HashSet<>();
+    // ... (Fields omitted for brevity)
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return roles.stream()
-                .map(role -> new SimpleGrantedAuthority("ROLE_" + role.getName()))
+                // FIX: Use the raw role name (role.getName()) for authority.
+                // This assumes role.getName() returns "ADMIN", "EMPLOYEE", etc.
+                .map(role -> new SimpleGrantedAuthority(role.getName()))
                 .collect(Collectors.toList());
     }
 
+    // ... (other UserDetails methods omitted for brevity)
     @Override
     public String getPassword() {
         return password;
@@ -75,4 +75,4 @@ public class User implements UserDetails {
     public boolean isEnabled() {
         return true;
     }
-} 
+}
